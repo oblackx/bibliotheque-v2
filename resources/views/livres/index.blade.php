@@ -23,7 +23,7 @@
                 <tr>
                     <td>{{ $livre->id }}</td>
                     <td>{{ $livre->titre }}</td>
-                    <td>{{ $livre->auteur->nom }}</td>
+                    <td>{{ $livre->auteurs->first()->nom ?? 'N/A' }}</td>
                     <td>{{ $livre->categorie->nom }}</td>
 
                     <td class="text-nowrap">
