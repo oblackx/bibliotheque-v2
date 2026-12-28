@@ -20,8 +20,8 @@ class StatistiqueController extends Controller
 {
     public function index(Request $request)
     {
-        $dateDebut = $request->date('debut', now()->subMonths(3)->startOfMonth());
-        $dateFin = $request->date('fin', now()->endOfMonth());
+        $dateDebut = $request->date('debut') ?? now()->subMonths(3)->startOfMonth();
+        $dateFin = $request->date('fin') ?? now()->endOfMonth();
         $categories = \App\Models\Categorie::orderBy('nom')->get();
 
         $indicateurs = [

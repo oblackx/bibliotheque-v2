@@ -19,6 +19,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Database\Seeders\BibliothequeSeeder;
 use Tests\TestCase;
 
@@ -487,6 +488,25 @@ class Phase6ConformiteTest extends TestCase
         $notif = $this->youssef->notifications()->where('lue', false)->first();
         $service->marquerLue($notif->id, $this->youssef->id);
         $this->assertEquals($avant + 1, $service->compterNonLues($this->youssef->id));
+    }
+
+    /** TC-28 : aucun 500 sur /admin/dashboard pour un administrateur authentifié (regression migration users). */
+    public function test_tc28_dashboard_admin_pas_erreur_500(): void
+    {
+        // La migration 000001 doit avoir appliqué la colonne 'nom' sur users (pas de NOT NULL sans default)
+        $this->assertTrue(Schema::hasColumn('users', 'nom'));
+        $this->assertTrue(Schema::hasColumn('users', 'role'));
+        $this->assertTrue(Schema::hasColumn('users', 'actif'));
+        $this->assertTrue(Schema::hasColumn('users', 'doit_changer_mdp'));
+
+        $admin = User::where('email', 'admin@biblio.fr')->first();
+        $this->assertNotNull($admin);
+        $this->assertSame('administrateur', $admin->role);
+
+        // L'admin authentifié doit accéder au dashboard sans erreur 500
+        $response = $this->actingAs($admin, 'personnel')->get('/admin/dashboard');
+        $response->assertStatus(200);
+        $response->assertSee('Tableau de bord — Bibliothèque');
     }
 
     /* ----------------------------------------------------------------
