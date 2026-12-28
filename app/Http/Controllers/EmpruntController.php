@@ -5,78 +5,80 @@ namespace App\Http\Controllers;
 use App\Models\Adherent;
 use App\Models\Emprunt;
 use App\Models\Exemplaire;
-use App\Models\JournalActivite;
+use App\Models\User;
+use App\Services\EmpruntService;
+use App\Exceptions\RegleMetierException;
 use Illuminate\Http\Request;
 
+/**
+ * Gestion des prêts au guichet.
+ * Utilise EmpruntService (transactions + verrouillage RM15) et restitue
+ * les refus de règles métier à l'utilisateur via RegleMetierException.
+ */
 class EmpruntController extends Controller
 {
-    // Afficher la liste des emprunts
     public function index()
     {
-        $emprunts = Emprunt::all();
+        $emprunts = Emprunt::with(['adherent', 'exemplaire.livre'])->latest()->get();
         return view('emprunts.index', compact('emprunts'));
     }
 
-    // Ouvrir le formulaire vide
     public function create()
     {
-        $adherents = Adherent::all();
-        $exemplaires = Exemplaire::where('statut', 'disponible')->get();
+        $adherents = Adherent::where('statut', 'actif')->get();
+        $exemplaires = Exemplaire::where('statut', 'disponible')->with('livre')->get();
         return view('emprunts.create', compact('adherents', 'exemplaires'));
     }
 
-    // Enregistrer un nouvel emprunt
     public function store(Request $request)
     {
         $request->validate([
-            'adherent_id' => 'required|exists:adherents,id',
-            'exemplaire_id' => 'required|exists:exemplaires,id',
+            'adherent_id' => ['required', 'exists:adherents,id'],
+            'exemplaire_id' => ['required', 'exists:exemplaires,id'],
+            'adherent_present' => ['required', 'boolean'],
         ]);
 
+        $adherent = Adherent::findOrFail($request->input('adherent_id'));
         $exemplaire = Exemplaire::findOrFail($request->input('exemplaire_id'));
+        /** @var User $agent */
+        $agent = auth()->guard('personnel')->user();
 
-        // Guard : l'exemplaire ne doit pas déjà être emprunté
-        if ($exemplaire->statut === 'emprunte') {
-            return redirect('/emprunts')->with('errorMsg', 'Cet exemplaire est déjà emprunté.');
+        try {
+            (new EmpruntService())->emprunterAuGuichet(
+                $adherent,
+                $exemplaire,
+                $agent,
+                filter_var($request->input('adherent_present'), FILTER_VALIDATE_BOOLEAN)
+            );
+
+            return redirect()->route('emprunts.index')
+                ->with('successMsg', 'Prêt enregistré au guichet.');
+        } catch (RegleMetierException $e) {
+            return back()->withInput()->with('errorMsg', $e->getMessage());
         }
-
-        $emprunt = new Emprunt();
-        $emprunt->adherent_id = $request->input('adherent_id');
-        $emprunt->exemplaire_id = $request->input('exemplaire_id');
-        $emprunt->date_emprunt = now()->format('Y-m-d');
-        $emprunt->save();
-
-        // Passer l'exemplaire en statut emprunté
-        $exemplaire->statut = 'emprunte';
-        $exemplaire->save();
-
-        // Journal d'activité
-        JournalActivite::create(['action' => 'pret']);
-
-        return redirect('/emprunts')->with('successMsg', 'Emprunt enregistré.');
     }
 
-    // Retour d'un emprunt
     public function retourner(Request $request, $id)
     {
         $emprunt = Emprunt::findOrFail($id);
+        /** @var User $agent */
+        $agent = auth()->guard('personnel')->user();
 
-        // Guard : l'emprunt ne doit pas déjà être retourné
-        if ($emprunt->date_retour !== null) {
-            return redirect('/emprunts')->with('errorMsg', 'Cet emprunt est déjà retourné.');
+        $request->validate([
+            'adherent_present' => ['required', 'boolean'],
+        ]);
+
+        try {
+            (new EmpruntService())->retourner(
+                $emprunt,
+                $agent,
+                filter_var($request->input('adherent_present'), FILTER_VALIDATE_BOOLEAN)
+            );
+
+            return redirect()->route('emprunts.index')
+                ->with('successMsg', 'Retour enregistré.');
+        } catch (RegleMetierException $e) {
+            return back()->with('errorMsg', $e->getMessage());
         }
-
-        $emprunt->date_retour = now()->format('Y-m-d');
-        $emprunt->save();
-
-        // Remettre l'exemplaire en statut disponible
-        $exemplaire = Exemplaire::findOrFail($emprunt->exemplaire_id);
-        $exemplaire->statut = 'disponible';
-        $exemplaire->save();
-
-        // Journal d'activité
-        JournalActivite::create(['action' => 'retour']);
-
-        return redirect('/emprunts')->with('successMsg', 'Retour enregistré.');
     }
 }

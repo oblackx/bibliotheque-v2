@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +13,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'ensure.account.active' => \App\Http\Middleware\EnsureAccountIsActive::class,
+            'force.password.change' => \App\Http\Middleware\ForcePasswordChange::class,
+            'check.role' => \App\Http\Middleware\CheckRole::class,
+        ]);
+    })
+    ->withSchedule(function (Schedule $schedule): void {
+        // Tâches planifiées protégées contre les exécutions en double (withoutOverlapping).
+        $schedule->command('biblio:detecter-retards')->daily()->withoutOverlapping();
+        $schedule->command('biblio:expirer-reservations')->hourly()->withoutOverlapping();
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

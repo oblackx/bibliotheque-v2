@@ -9,7 +9,14 @@ class Notification extends Model
 {
     protected $fillable = [
         'adherent_id',
+        'type',
         'message',
+        'lue',
+    ];
+
+    protected $casts = [
+        'lue' => 'boolean',
+        'type' => 'string',
     ];
 
     public function adherent(): BelongsTo
