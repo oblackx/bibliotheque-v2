@@ -16,7 +16,7 @@ return [
     */
 
     'defaults' => [
-        'guard' => env('AUTH_GUARD', 'web'),
+        'guard' => env('AUTH_GUARD', 'personnel'),
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
     ],
 
@@ -42,6 +42,14 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'personnel' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
+        'adherent' => [
+            'driver' => 'session',
+            'provider' => 'adherents',
+        ],
     ],
 
     /*
@@ -65,6 +73,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+        'adherents' => [
+            'driver' => 'eloquent',
+            'model' => env('AUTH_MODEL_ADHERENT', App\Models\Adherent::class),
         ],
 
         // 'users' => [
@@ -95,6 +107,12 @@ return [
     'passwords' => [
         'users' => [
             'provider' => 'users',
+            'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
+            'expire' => 60,
+            'throttle' => 60,
+        ],
+        'adherents' => [
+            'provider' => 'adherents',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
             'expire' => 60,
             'throttle' => 60,

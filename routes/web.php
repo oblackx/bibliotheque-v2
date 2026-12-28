@@ -108,4 +108,21 @@ Route::get('/livres/export', [AccueilController::class, 'exporter']);
     Route::get('/reservations/{id}/edit', [ReservationController::class, 'edit']);
     Route::put('/reservations/{id}', [ReservationController::class, 'update']);
     Route::delete('/reservations/{id}', [ReservationController::class, 'destroy']);
+
+    // Destinations post-connexion (stubs Phase 1, implémentés en Phase 5)
+    Route::get('/admin/dashboard', fn () => 'Tableau de bord Administrateur')
+        ->name('admin.dashboard')
+        ->middleware(['ensure.account.active', 'force.password.change', 'check.role:administrateur']);
+    Route::get('/bibliothecaire/dashboard', fn () => 'Tableau de bord Bibliothécaire')
+        ->name('bibliothecaire.dashboard')
+        ->middleware(['ensure.account.active', 'force.password.change', 'check.role:administrateur,bibliothecaire']);
+    Route::get('/espace-adherent', fn () => 'Espace Adhérent')
+        ->name('espace.adherent')
+        ->middleware(['ensure.account.active', 'force.password.change', 'check.role:adherent']);
+    Route::get('/password/change', fn () => 'Changement de mot de passe')
+        ->name('password.change')
+        ->middleware(['ensure.account.active', 'force.password.change']);
+    Route::post('/password/change', fn () => back())
+        ->name('password.update')
+        ->middleware(['ensure.account.active', 'force.password.change']);
 });
