@@ -509,6 +509,19 @@ class Phase6ConformiteTest extends TestCase
         $response->assertSee('Tableau de bord — Bibliothèque');
     }
 
+    /** TC-29 : aucun 500 sur /livres (LivreController@index) — relation auteurs corrigée. */
+    public function test_tc29_livres_index_pas_erreur_500(): void
+    {
+        $bibliothecaire = User::where('email', 'biblio@biblio.fr')->first();
+        $this->assertNotNull($bibliothecaire);
+        $this->assertSame('bibliothecaire', $bibliothecaire->role);
+
+        // Un bibliothécaire authentifié doit accéder à la liste des livres sans erreur 500
+        $response = $this->actingAs($bibliothecaire, 'personnel')->get('/livres');
+        $response->assertStatus(200);
+        $response->assertSee('Liste des livres');
+    }
+
     /* ----------------------------------------------------------------
      *  HELPERS
      * ---------------------------------------------------------------- */
