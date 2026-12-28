@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::table('users', function (Blueprint $table) {
             $table->renameColumn('password', 'mot_de_passe');
-            $table->string('nom')->nullable()->after('id');
+            $table->string('nom')->default('')->after('id');
             $table->enum('role', ['administrateur', 'bibliothecaire'])->default('bibliothecaire')->after('nom');
             $table->boolean('actif')->default(true)->after('role');
             $table->boolean('doit_changer_mdp')->default(false)->after('actif');

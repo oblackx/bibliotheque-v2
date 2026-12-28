@@ -136,15 +136,15 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($topLivres as $livre)
+                            @forelse($topLivres as $livre)
                                 <tr>
                                     <td>{{ $livre->titre }}</td>
                                     <td>{{ $livre->categorie_nom ?? '-' }}</td>
                                     <td class="text-end">{{ $livre->emprunts_count }}</td>
                                 </tr>
-                            @empty
+@empty
                                 <tr><td colspan="3" class="text-center text-muted">Aucun emprunt.</td></tr>
-                            @endforeach
+@endforelse
                         </tbody>
                     </table>
                 </div>
@@ -158,7 +158,7 @@
             <div class="card-body">
                 <h5 class="card-title fw-bold mb-3">Export</h5>
                 <p class="text-muted small mb-3">Export CSV des emprunts (filtrable par date, catégorie, statut).</p>
-                <a href="{{ route('admin.statistiques.export-csv') }}?{{ request()->query() }}" class="btn btn-outline-success w-100">
+                <a href="{{ route('admin.statistiques.export-csv') }}?{{ http_build_query(request()->query()) }}" class="btn btn-outline-success w-100">
                     <svg class="bi bi-download" width="16" height="16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708z"/></svg>
                     Télécharger CSV
                 </a>
@@ -176,10 +176,10 @@ document.addEventListener('DOMContentLoaded', function () {
         new Chart(ctx1, {
             type: 'bar',
             data: {
-                labels: {{ $empruntsParMois->pluck('mois')->toJson() | raw }},
+                labels: {!! $empruntsParMois->pluck('mois')->toJson() !!},
                 datasets: [{
                     label: 'Emprunts',
-                    data: {{ $empruntsParMois->pluck('total')->toJson() | raw }},
+                    data: {!! $empruntsParMois->pluck('total')->toJson() !!},
                     backgroundColor: 'rgba(54, 162, 235, 0.7)',
                     borderColor: 'rgba(54, 162, 235, 1)',
                     borderWidth: 1
@@ -195,9 +195,9 @@ document.addEventListener('DOMContentLoaded', function () {
         new Chart(ctx2, {
             type: 'pie',
             data: {
-                labels: {{ $exemplairesParStatut->pluck('statut')->toJson() | raw }},
+                labels: {!! $exemplairesParStatut->pluck('statut')->toJson() !!},
                 datasets: [{
-                    data: {{ $exemplairesParStatut->pluck('total')->toJson() | raw }},
+                    data: {!! $exemplairesParStatut->pluck('total')->toJson() !!},
                     backgroundColor: ['#198754', '#ffc107', '#dc3545', '#6c757d']
                 }]
             },
@@ -211,9 +211,9 @@ document.addEventListener('DOMContentLoaded', function () {
         new Chart(ctx3, {
             type: 'doughnut',
             data: {
-                labels: {{ $sanctionsParType->pluck('type')->toJson() | raw }},
+                labels: {!! $sanctionsParType->pluck('type')->toJson() !!},
                 datasets: [{
-                    data: {{ $sanctionsParType->pluck('total')->toJson() | raw }},
+                    data: {!! $sanctionsParType->pluck('total')->toJson() !!},
                     backgroundColor: ['#ffc107', '#dc3545', '#6c757d']
                 }]
             },
